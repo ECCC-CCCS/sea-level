@@ -1,0 +1,276 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Wed Dec 22 17:23:20 2021
+
+3.	Figures showing projected global sea-level rise for the medium confidence and
+    for the low-confidence projections to 2150.  
+    (note there are 5 medium confidence (1.9, 2.6, 4.5, 7.0, and 8.5) and three 
+    low-confidence (2.6, 4.5, and 8.5).  We can’t show all 8, plus confidence envelopes) 
+    on one figure.  Maybe two panels?  We may eventually decide on 3 medium-confidence
+    (2.6, 4.5, and 8.5) plus one low-confidence (8.5?  4.5?) for the final figure.
+4.	Figure showing projected global sea-level rise for the low-confidence to 2300.
+
+@author: VanVlietL
+"""
+
+import pandas as pd
+import xarray as xr
+import netCDF4 as nc
+import numpy as np
+import glob
+from tqdm import tqdm
+
+import matplotlib.pyplot as plt
+import matplotlib.cm as cm
+import matplotlib as mpl
+#import cmocean as cmo
+import matplotlib.lines as mlines
+from colormap import rgb2hex
+from matplotlib import rc
+rc('font',**{'family':'sans-serif','sans-serif':['Helvetica']})
+
+def truncate_colormap(cmap, minval=0.0, maxval=1.0, n=100):
+    import matplotlib.colors as colors
+    new_cmap = colors.LinearSegmentedColormap.from_list(
+        'trunc({n},{a:.2f},{b:.2f})'.format(n=cmap.name, a=minval, b=maxval),
+        cmap(np.linspace(minval, maxval, n)))
+    return new_cmap
+
+#%% Get all low and medium confidence GLOBAL data
+
+def prep(ds):
+   scenario =  ds.encoding['source'].split('_')[-4]
+   confidence = ds.encoding['source'].split('_')[-3]
+   ds = ds.assign_coords(SSP=f'{confidence}_{scenario}').expand_dims('SSP')                                                   
+   return ds
+
+# medium confidence
+prescript = "/Users/VanVlietL/Documents/Sea Level/AR6_Projections/Global/"
+names = glob.glob(prescript + '/*/*/total_ssp*values.nc')
+alldat = xr.open_mfdataset(names, preprocess=prep).sea_level_change.squeeze() / 1000
+
+#%% Plot figures w confidence envelopes
+
+prescript = "/Users/VanVlietL/Documents/Sea Level/"
+
+spp_col = {'low_ssp126': (0, 52, 102), 
+          'low_ssp245': (112, 160, 205), 
+          'low_ssp585': (153, 0, 2),
+         # 'medium_ssp119': 'mediumseagreen', 
+          'medium_ssp126': (0, 52, 102), 
+          'medium_ssp245': (112, 160, 205), 
+         # 'medium_ssp370': 'tomato',
+          'medium_ssp585': (153, 0, 2)
+           }
+
+ssp_col_shad =  {'medium_ssp126': (67,147,195), 
+                 'medium_ssp245': (146,197,222), 
+                 'medium_ssp585': (252,209,197),
+                 'low_ssp126': (67,147,195), 
+                 'low_ssp245': (146,197,222), 
+                 'low_ssp585': (252,209,197),
+                 }
+
+def p5_standard(da, spec, ssps):
+    ax = fig.add_subplot(r, c, spec)
+    
+    cspec = 0
+    for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
+        # get data
+        low = da.sel(quantiles=0.05, SSP=ssp).values
+        top = da.sel(quantiles=0.95, SSP=ssp).values
+        years = da.years.values
+    
+        # plot data   
+        co = rgb2hex(*spp_col[ssp])
+        if ssp.split('_')[0] == 'low': 
+            ls = 'dashed'
+            ax.plot(years, low, ls='dotted', color=co, alpha=1)
+            ax.plot(years, top, ls='dotted', color=co, alpha=1)
+        else: 
+            ls = 'solid'
+           # ax.fill_between(years, low, top, color='white')        
+            ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp])) 
+    for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
+        if ssp.split('_')[0] == 'low': ls = 'dashed'    
+        else: ls = 'solid'
+        co = rgb2hex(*spp_col[ssp])
+        middle = da.sel(quantiles=0.50, SSP=ssp).values
+        ax.plot(years, middle, label=f'{ssp.split("_")[0]} SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                color=co, linewidth=2, linestyle=ls)
+    
+        cspec = cspec + 1 
+        
+    # formatting
+    #ax.set_title(ssps, fontsize=16, fontweight='bold', pad=8)
+    if (spec == 1) or (spec == 3) or (spec == 5):
+        ax.set_ylabel('Relative Sea Level (m)', fontsize=16, labelpad=3)
+    #ax.set_xlabel('Decade', fontsize=fs1, labelpad=fp1)       
+    ax.set_ylim(0, 3)
+    ax.set_xlim(2020, 2150)
+    ax.set_xticks(np.arange(2020,2160,10))
+    ax.set_xticklabels(np.arange(2020,2160,10),rotation = 20)
+    ax.grid(which='major', axis='y')
+    ax.legend(loc=2)
+
+    #rnge = mlines.Line2D([], [], color='None', marker='s', markeredgecolor="maroon", markerfacecolor='maroon', alpha=0.3, markersize=10, label="5-95th percentile")
+    line = mlines.Line2D([], [], color=co, label="Med. confid. 50th percentile", linewidth=1)
+    rnge = mlines.Line2D([], [], color=rgb2hex(*ssp_col_shad[ssp]), linewidth=8, label="Med. confid. 5-95th percentile")
+    line1 = mlines.Line2D([], [], color=co, label="Low confid. 50th percentile", linestyle='dashed', linewidth=1)
+    rnge1 = mlines.Line2D([], [], color=co, linewidth=1, label="Low confid. 5-95th percentile", linestyle='dotted')
+  
+    first_legend = plt.legend(loc=2)
+    ax.add_artist(first_legend)
+
+    legend1 = ax.legend(handles=[line, rnge, line1, rnge1], loc=1, fontsize=12)
+    ax.add_artist(legend1)
+
+    spec = spec + 1    
+    return spec
+
+variations = [
+    list(spp_col.keys())[::-1],
+    ['medium_ssp585',
+     'medium_ssp370',
+     'medium_ssp245',
+     'medium_ssp126',
+     'medium_ssp119',
+     'low_ssp585'],
+    ['medium_ssp585',
+     'medium_ssp245',
+     'medium_ssp126',
+     'low_ssp585']
+    ]
+'''
+# set up figure
+fig, ax = plt.subplots(figsize=(10,18))
+plt.axis('Off')
+spec = 1 # set location of first plot
+r, c = 3, 1 # rows, columns
+#fs1, fp1 = 14, 3
+
+for ssps in variations:
+    spec = p5_standard(alldat.sel(years=slice(2020,2155)), spec, ssps)
+        
+fig.suptitle('Projected global sea level change under different SSP scenarios, y-axis=6m',
+             y=0.91, fontsize=15, fontweight='bold')
+    '''
+#fig.savefig(f'{prescript}AR6_global_progression_6m.jpg', dpi=90, bbox_inches='tight', transparent=True)
+
+# set up figure
+fig, ax = plt.subplots(figsize=(10,6))
+plt.axis('Off')
+spec = 1 # set location of first plot
+r, c = 1, 1 # rows, columns
+
+spec = p5_standard(alldat.sel(years=slice(2020,2155)), spec, variations[-1])
+fig.savefig(f'{prescript}AR6_global_progression_3m.jpg', dpi=90, bbox_inches='tight', transparent=True)
+
+#%%
+
+fs1 = 12
+fp1 = 16
+
+def p5_standard(da, spec, ssps):
+    ax = fig.add_subplot(r, c, spec)
+    
+    cspec = 0
+    for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
+        # get data
+        low = da.sel(quantiles=0.05, SSP=ssp).values
+        top = da.sel(quantiles=0.95, SSP=ssp).values
+        years = da.years.values
+    
+        # plot data   
+        co = rgb2hex(*spp_col[ssp])
+        if ssp.split('_')[0] == 'low': 
+            ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp])) 
+#            ax.plot(years, low, ls='dotted', color=co, alpha=1)
+ #           ax.plot(years, top, ls='dotted', color=co, alpha=1)
+        else: pass
+           # ax.fill_between(years, low, top, color='white')        
+           # ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp])) 
+    for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
+        if ssp.split('_')[0] == 'low': ls = 'dashed'    
+        else: ls = 'solid'
+        co = rgb2hex(*spp_col[ssp])
+        middle = da.sel(quantiles=0.50, SSP=ssp).values
+        ax.plot(years, middle, label=f'{ssp.split("_")[0]} SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                color=co, linewidth=2, linestyle=ls)
+    
+        cspec = cspec + 1 
+        
+    # formatting
+    #ax.set_title(ssps, fontsize=16, fontweight='bold', pad=8)
+    if (spec == 1) or (spec == 3) or (spec == 5):
+        ax.set_ylabel('Relative Sea Level (m)', fontsize=fs1, labelpad=fp1)
+    #ax.set_xlabel('Decade', fontsize=fs1, labelpad=fp1)       
+    ax.set_ylim(0, 6)
+    ax.set_xlim(2020, 2300)
+ #   ax.set_xticks(np.arange(2020,2160,10))
+ #   ax.set_xticklabels(np.arange(2020,2160,10),rotation = 20)
+    ax.grid(which='major', axis='y')
+    ax.legend(loc=2)
+    
+    #rnge = mlines.Line2D([], [], color='None', marker='s', markeredgecolor="maroon", markerfacecolor='maroon', alpha=0.3, markersize=10, label="5-95th percentile")
+    line = mlines.Line2D([], [], color=co, label="Med. confid. 50th percentile", linewidth=1)
+    rnge = mlines.Line2D([], [], color=rgb2hex(*ssp_col_shad[ssp]), linewidth=8, label="Low confid. 5-95th percentile")
+    line1 = mlines.Line2D([], [], color=co, label="Low confid. 50th percentile", linestyle='dashed', linewidth=1)
+   # rnge1 = mlines.Line2D([], [], color='maroon', linewidth=1, label="Low confid. 5-95th percentile", linestyle='dotted')
+  
+    first_legend = plt.legend(loc=2)
+    ax.add_artist(first_legend)
+
+    legend1 = ax.legend(handles=[line, line1, rnge], loc=1, fontsize=12)
+    ax.add_artist(legend1)
+
+    spec = spec + 1    
+    return spec
+
+variations = [
+    list(spp_col.keys())[::-1],
+    ['medium_ssp585',
+     'medium_ssp245',
+     'medium_ssp126',
+     'low_ssp585',
+     'low_ssp245',
+     'low_ssp126'],
+    ['low_ssp585',
+     'low_ssp245',
+     'low_ssp126']
+    ]
+
+# set up figure
+fig, ax = plt.subplots(figsize=(10,18))
+plt.axis('Off')
+spec = 1 # set location of first plot
+r, c = 3, 1 # rows, columns
+#fs1, fp1 = 14, 3
+
+for ssps in variations:
+    spec = p5_standard(alldat, spec, ssps)
+        
+fig.suptitle('Projected global sea level change under different SSP scenarios to 2300',
+             y=0.91, fontsize=15, fontweight='bold')
+    
+#fig.savefig(f'{prescript}AR6_global_progression_low_2300.jpg', dpi=90, bbox_inches='tight', transparent=True)
+
+fig, ax = plt.subplots(figsize=(10,6))
+plt.axis('Off')
+spec = 1 # set location of first plot
+r, c = 1, 1 # rows, columns
+#fs1, fp1 = 14, 3
+
+spec = p5_standard(alldat, spec, variations[-2])
+
+#fig.suptitle('Projected global sea level change under different SSP scenarios to 2300',
+#             y=0.91, fontsize=15, fontweight='bold')
+    
+#fig.savefig(f'{prescript}AR6_global_progression_low_2300.jpg', dpi=90, bbox_inches='tight', transparent=True)
+
+
+#%%%
+  
+   
+
+alldat.sel(quantiles=0.5, years=slice(2020, 2155)).plot.line(hue='SSP')
