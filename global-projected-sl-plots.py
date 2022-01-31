@@ -45,20 +45,20 @@ def prep(ds):
    return ds
 
 # medium confidence
-prescript = "/Users/VanVlietL/Documents/Sea Level/AR6_Projections/Global/"
+prescript = "/Geodynamics/sea-level/Data/IPCC_AR6_slp_global/AR6_Projections/Global/"
 names = glob.glob(prescript + '/*/*/total_ssp*values.nc')
 alldat = xr.open_mfdataset(names, preprocess=prep).sea_level_change.squeeze() / 1000
 
 #%% Plot figures w confidence envelopes
 
-prescript = "/Users/VanVlietL/Documents/Sea Level/"
+prescript = "/Geodynamics/sea-level/Data/"
 
 spp_col = {'low_ssp126': (0, 52, 102), 
           'low_ssp245': (112, 160, 205), 
           'low_ssp585': (153, 0, 2),
          # 'medium_ssp119': 'mediumseagreen', 
           'medium_ssp126': (0, 52, 102), 
-          'medium_ssp245': (112, 160, 205), 
+          'medium_ssp245': (244, 122, 0), 
          # 'medium_ssp370': 'tomato',
           'medium_ssp585': (153, 0, 2)
            }
@@ -78,6 +78,7 @@ def p5_standard(da, spec, ssps):
     for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
         # get data
         low = da.sel(quantiles=0.05, SSP=ssp).values
+        ##top87 = da.sel(quantiles=0.87, SSP=ssp).values
         top = da.sel(quantiles=0.95, SSP=ssp).values
         years = da.years.values
     
@@ -85,19 +86,34 @@ def p5_standard(da, spec, ssps):
         co = rgb2hex(*spp_col[ssp])
         if ssp.split('_')[0] == 'low': 
             ls = 'dashed'
-            ax.plot(years, low, ls='dotted', color=co, alpha=1)
-            ax.plot(years, top, ls='dotted', color=co, alpha=1)
+            ##ax.plot(years, low, ls='dotted', color=co, alpha=1)
+            ##ax.plot(years, top, ls='dotted', color=co, alpha=1)
+            ##ax.plot(years, top87, ls='dotted', color=co, alpha=1)
         else: 
-            ls = 'solid'
-           # ax.fill_between(years, low, top, color='white')        
-            ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp])) 
+            if ssp !="medium_ssp245":
+                ls = 'solid'
+            # ax.fill_between(years, low, top, color='white')        
+                ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp])) 
+    
     for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
-        if ssp.split('_')[0] == 'low': ls = 'dashed'    
+        if ssp.split('_')[0] == 'low': ls = 'dotted'    
         else: ls = 'solid'
         co = rgb2hex(*spp_col[ssp])
-        middle = da.sel(quantiles=0.50, SSP=ssp).values
-        ax.plot(years, middle, label=f'{ssp.split("_")[0]} SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
-                color=co, linewidth=2, linestyle=ls)
+        if ssp.split('_')[0] == 'medium':
+            middle = da.sel(quantiles=0.50, SSP=ssp).values
+            if ssp[-3]=='5':
+                ax.plot(years, middle, label=f'Very high emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                        color=co, linewidth=2, linestyle=ls)
+            elif ssp[-3]=='2':
+                ax.plot(years, middle, label=f'Intermediate emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                        color=co, linewidth=2, linestyle=ls)
+            elif ssp[-3]=='1':
+                ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                        color=co, linewidth=2, linestyle=ls)
+        elif ssp.split('_')[0] == 'low':
+            middle = da.sel(quantiles=0.87, SSP=ssp).values
+            ax.plot(years, middle, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                    color=co, linewidth=2, linestyle=ls)
     
         cspec = cspec + 1 
         
@@ -114,16 +130,16 @@ def p5_standard(da, spec, ssps):
     ax.legend(loc=2)
 
     #rnge = mlines.Line2D([], [], color='None', marker='s', markeredgecolor="maroon", markerfacecolor='maroon', alpha=0.3, markersize=10, label="5-95th percentile")
-    line = mlines.Line2D([], [], color=co, label="Med. confid. 50th percentile", linewidth=1)
-    rnge = mlines.Line2D([], [], color=rgb2hex(*ssp_col_shad[ssp]), linewidth=8, label="Med. confid. 5-95th percentile")
-    line1 = mlines.Line2D([], [], color=co, label="Low confid. 50th percentile", linestyle='dashed', linewidth=1)
-    rnge1 = mlines.Line2D([], [], color=co, linewidth=1, label="Low confid. 5-95th percentile", linestyle='dotted')
+    ##line = mlines.Line2D([], [], color=co, label="Med. confid. 50th percentile", linewidth=1)
+    ##rnge = mlines.Line2D([], [], color=rgb2hex(*ssp_col_shad[ssp]), linewidth=8, label="Med. confid. 5-95th percentile")
+    ##line1 = mlines.Line2D([], [], color=co, label="Low confid. 50th percentile", linestyle='dashed', linewidth=1)
+   ## rnge1 = mlines.Line2D([], [], color=co, linewidth=1, label="low-probability, high-impact storyline", linestyle='dotted')
   
-    first_legend = plt.legend(loc=2)
-    ax.add_artist(first_legend)
+    ##first_legend = plt.legend(loc=2)
+    ##ax.add_artist(first_legend)
 
-    legend1 = ax.legend(handles=[line, rnge, line1, rnge1], loc=1, fontsize=12)
-    ax.add_artist(legend1)
+    ##legend1 = ax.legend(handles=[line, rnge,line1, rnge1], loc=1, fontsize=12)
+   ## ax.add_artist(legend1)
 
     spec = spec + 1    
     return spec
