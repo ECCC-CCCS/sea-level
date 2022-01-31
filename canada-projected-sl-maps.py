@@ -49,7 +49,7 @@ def prep(ds):
 # medium confidence
 confidence = 'medium'
 prescript = "/Users/VanVlietL/Documents/Sea Level/AR6_GeodeticVertical/"
-names = glob.glob(prescript + confidence + '/*/*')
+names = glob.glob(prescript + confidence + '/*/*nc')
 alldat = xr.open_mfdataset(names, preprocess=prep)
 
 #%% Mask data using rioxarray and geopandas
@@ -86,6 +86,20 @@ cmaplist9.reverse()
 cmaplist9 =[rgb2hex(*i) for i in cmaplist9] # convert to hex codes
 cmap9 = mpl.colors.LinearSegmentedColormap.from_list('Custom cmap', cmaplist9, len(cmaplist9)) # create custom colormap
 
+cmaplist10 = [(103, 0, 31), # RGB codes from IPCC 
+              (178, 24, 43), # RGB codes from IPCC 
+              (214, 96, 77),
+              (244, 165, 130),
+              (253, 219, 199),
+              (209, 229, 240),
+              (146, 197, 222),
+              (67, 147, 195),
+              (33, 102, 172),
+              (5, 48, 97)]
+cmaplist10.reverse()
+cmaplist10 =[rgb2hex(*i) for i in cmaplist10] # convert to hex codes
+cmap10 = mpl.colors.LinearSegmentedColormap.from_list('Custom cmap', cmaplist10, len(cmaplist10)) # create custom colormap
+
 #%% PLot 
 land_50m = cartopy.feature.NaturalEarthFeature('physical', 'land', '50m',
                                                edgecolor='face',
@@ -102,36 +116,42 @@ lambert = ccrs.LambertConformal(central_longitude=-96, #-91.5,
 
 
 # create custom make function figure, to allow for cleaner code later
-def makefig(pltdata, spec, vmin=None, vmax=None, cmap=cmaplist9, color='grey'):
-    ax = fig.add_subplot(gs[spec], projection=lambert)
+def makefig(pltdata, spec, vmin=None, vmax=None, cmap=cmaplist10, color='grey', ind_cb=False, title=None):
+    try: ax = fig.add_subplot(gs[spec], projection=lambert)
+    except NameError: ax = fig.add_subplot(111, projection=lambert)
     
     if vmin == None:
-        vmin = pltdata.Sea_Levels.min().values
-        vmax = pltdata.Sea_Levels.max().values
-
-    vmin = -vmax # otherwise we get large tails because of a few northern canada points
+        vmin = 0.5 #pltdata.Sea_Levels.min().values
+    if vmax == None:
+        vmax = np.round(pltdata.Sea_Levels.max().values, 1)
     
     # define the bins based on lenght of colormap and vmin, vmax
-    bounds = np.linspace(vmin, vmax, len(cmap)+1)
+    bnds = np.linspace(0, vmax, 6) # six is half the length of the cmaplist, plus one for the outer bound
+    bounds = np.concatenate([-bnds[::-1][-3:-1], bnds])
     
     im = ax.contourf(pltdata.Lon, pltdata.Lat, pltdata.Sea_Levels,  
-                     levels=bounds, colors=cmaplist9, extend='both',
+                     levels=bounds, colors=cmaplist10[-7:], extend='both',
                      transform=ccrs.PlateCarree()) 
-    #fig.colorbar(im, shrink=0.7) # color bar for each panel
+    
+   # ax.contour(pltdata.Lon, pltdata.Lat, pltdata.Sea_Levels, levels=[-100, 0, 100], transform=ccrs.PlateCarree()) 
+    
+    if ind_cb == True: fig.colorbar(im, shrink=0.8) # color bar for each panel
     
     ax.gridlines(crs=ccrs.PlateCarree(), draw_labels=False, linewidth=2, 
                  color='darkgray', alpha=0.3, linestyle='--', zorder=4) #zorder defines order in which element in plotted 
     ax.set_extent([219, 310, 42, 83], crs=ccrs.PlateCarree()) 
     ax.coastlines(resolution='50m', linewidth=1, color='black', zorder=3)
-    ax.add_feature(land_50m, zorder=2)
+    #ax.add_feature(land_50m, zorder=2)
     ax.set_aspect('equal')
     #ax.add_feature(coast_50m, zorder=3)
     #ax.add_feature(cartopy.feature.GSHHSFeature(edgecolor='k', resolution='50m'), zorder=3)
-    #ax.set_title(title, fontsize=12)
+    if title is not None: 
+        ax.set_title(title, fontsize=14, fontweight='bold')
     spec = spec + 1
     return spec, im
 
-#%%
+#%% Make figurse with 5, 50, and 95th percentiles. One for 2100, one for 2150
+
 find_lim1 = clipped.where(clipped.Cumulative_Probability.isin([0.05, 0.50, 0.95]), drop=True)
 find_lim = find_lim1.where(find_lim1.SSP.isin(['medium_ssp585','medium_ssp245','medium_ssp126']), drop=True)
 
@@ -184,4 +204,28 @@ for yr in ['2100', '2150']:
     
     fig.savefig(f'{prescript}rsl_ssp_median_5_95_{yr}.jpg', dpi=120, bbox_inches='tight', transparent=True)
  
+#%% Make individual figures with the spefified confidence level and year
 
+def ind_plot(cumulative_probability, title, year='2100', ssp='medium_ssp245', vmin=None, vmax=None, cl='lightgrey'):  
+    
+    dat = clipped.sel(SSP=ssp, decade=year, Cumulative_Probability=cumulative_probability)
+    
+    spec, im = makefig(dat, 1, vmin, vmax, color=cl, ind_cb=True, title=title)
+
+    fig.savefig(f'{prescript}rsl_{ssp}_{year}_{cumulative_probability}.jpg', dpi=120, bbox_inches='tight', transparent=True)
+    return spec
+
+fig, ax = plt.subplots(figsize=(12,8))
+plt.axis('Off') 
+ind_plot(0.95, '2100: Intermediate emissions (SSP2-4.5), 95th percentile',
+         '2100', ssp='medium_ssp245', vmin=None, vmax=None)
+
+fig, ax = plt.subplots(figsize=(12,8))
+plt.axis('Off') 
+ind_plot(0.95, '2100: Very high emissions (SSP5-8.5), 95th percentile',
+         '2100', ssp='medium_ssp585', vmin=None, vmax=None)
+
+fig, ax = plt.subplots(figsize=(12,8))
+plt.axis('Off') 
+ind_plot(0.50, '2100: Intermediate emissions (SSP2-4.5), 50th percentile',
+         '2100', ssp='medium_ssp245', vmin=None, vmax=None)
