@@ -78,7 +78,6 @@ def p5_standard(da, spec, ssps):
     for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
         # get data
         low = da.sel(quantiles=0.05, SSP=ssp).values
-        ##top87 = da.sel(quantiles=0.87, SSP=ssp).values
         top = da.sel(quantiles=0.95, SSP=ssp).values
         years = da.years.values
     
@@ -88,7 +87,6 @@ def p5_standard(da, spec, ssps):
             ls = 'dashed'
             ##ax.plot(years, low, ls='dotted', color=co, alpha=1)
             ##ax.plot(years, top, ls='dotted', color=co, alpha=1)
-            ##ax.plot(years, top87, ls='dotted', color=co, alpha=1)
         else: 
             if ssp !="medium_ssp245":
                 ls = 'solid'
@@ -111,7 +109,7 @@ def p5_standard(da, spec, ssps):
                 ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
                         color=co, linewidth=2, linestyle=ls)
         elif ssp.split('_')[0] == 'low':
-            middle = da.sel(quantiles=0.87, SSP=ssp).values
+            middle = da.sel(quantiles=0.83, SSP=ssp).values
             ax.plot(years, middle, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
                     color=co, linewidth=2, linestyle=ls)
     
@@ -120,8 +118,8 @@ def p5_standard(da, spec, ssps):
     # formatting
     #ax.set_title(ssps, fontsize=16, fontweight='bold', pad=8)
     if (spec == 1) or (spec == 3) or (spec == 5):
-        ax.set_ylabel('Relative Sea Level (m)', fontsize=16, labelpad=3)
-    #ax.set_xlabel('Decade', fontsize=fs1, labelpad=fp1)       
+        ax.set_ylabel('Global Sea Level (m)', fontsize=16, labelpad=3)
+    ax.set_xlabel('Year', fontsize=16, labelpad=3)       
     ax.set_ylim(0, 3)
     ax.set_xlim(2020, 2150)
     ax.set_xticks(np.arange(2020,2160,10))
