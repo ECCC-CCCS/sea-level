@@ -35,7 +35,8 @@ def truncate_colormap(cmap, minval=0.0, maxval=1.0, n=100):
         cmap(np.linspace(minval, maxval, n)))
     return new_cmap
 
-#%% Load all data from MEDIUM CONFIDENCE, SPPS 1.9 2.6 4.5 7.0 8.5, decades 2020 to 2150
+#%% Preprocess all data from MEDIUM CONFIDENCE, SPPS 1.9 2.6 4.5 7.0 8.5, decades 2020 to 2150
+# Once this is done once, you can load summary stats from next cell, and odn't have to re-run
 
 # Preprocess function to assign decade and SSP dimensions based on file name 
 # Annoying step. Should combine into larger files before we add to PAVICS or CCCS databases
@@ -99,7 +100,7 @@ for city in cities.keys():
     cit_dct[city] = xr.open_dataset(f'{prescript}summary_data/{city}.nc').Sea_Levels
 
 
-#%% Plot time of exceedence for all cities, 0.5 and 1 m, same page
+#%% Plot time of exceedence for all cities, 0.5 and 1 m, same page -- BY DECADE
 
 # Function to find where defined level is first exceeded
 def id_ex(da, quantile, level): # da=dataset (i.e., city), quantile=quantile of interest, level=sea level
@@ -201,7 +202,114 @@ for city, dat in cit_dct.items():
 fig.suptitle('Projected time of exceedance of sea level change milestones (rise or fall) \n for '
              'select Canadian cities', y=0.93, fontweight='bold', fontsize=16)
 
-fig.savefig(f'{prescript}time_of_emergence_0.5_1_all_cities.jpg', dpi=90, bbox_inches='tight', transparent=True)
+fig.savefig(f'{prescript}time_of_emergence_0.5_1_all_cities_decade.jpg', dpi=90, bbox_inches='tight', transparent=True)
+
+
+#%% Plot time of exceedence for all cities, 0.5 and 1 m, same page -- BY YEAR
+
+# Function to find where defined level is first exceeded
+def id_ex(da, quantile, level): # da=dataset (i.e., city), quantile=quantile of interest, level=sea level
+    da = da.sel(Cumulative_Probability=quantile) 
+    if city == 'Churchill': # for Churchill, we are interested in sea level fall
+        level = -level
+        da = da.where(da<=level, drop=True) 
+    else: da = da.where(da>=level, drop=True) # drop all values where sea level exceeds level ofinterest
+    try: out = da.where(da.year==da.year[0], drop=True).year.astype('int').values # get index (i.e. year) of first time point remaining (i.e. sea level less than level)
+    except IndexError: # if there are not values less than sea level, return upper time bound (required for plotting)
+        if quantile == 0.50: out = 2160 
+        else: out = 2150
+    return out
+
+levels = [0.1, 0.3, 0.5, 1, 1.5, 2]
+  
+colors = ['maroon','gold','midnightblue'][::-1]
+colors2 = ['midnightblue', 'midnightblue', 'gold', 'gold', 'maroon', 'maroon']    
+
+# IPCC colors
+colors =  [(0, 52, 102), 
+           (112, 160, 205),  
+           (153, 0, 2)]
+colors2 = [(0, 52, 102), (0, 52, 102), 
+           (112, 160, 205),  (112, 160, 205), 
+           (153, 0, 2), (153, 0, 2)]
+colors = [rgb2hex(*cc) for cc in colors] # covert to hex codes
+colors2 = [rgb2hex(*cc) for cc in colors2]
+
+# define kwargs for 50th percentile points
+meanpointprops = dict(marker='o', markeredgecolor='white', markerfacecolor=None, markersize=10)
+
+# intialize figure
+fig, ax = plt.subplots(figsize=(16,16))
+plt.axis('Off')
+r, c = 6, 3
+widths = [0.08, 1, 1]
+gs = fig.add_gridspec(nrows=r, ncols=c, width_ratios=widths, hspace=0.2, wspace=0.3)
+spec = 0 # set location of first plot
+fs1, fp1 = 14, 3
+
+for city, dat in cit_dct.items():
+    
+    ax = fig.add_subplot(gs[spec])
+    plt.axis('off')
+    ax.text(0.5, 0.5, city, rotation='vertical', fontsize=20, fontweight='bold',
+            ha='center', va='center')
+    spec = spec + 1
+    
+    for level in [0.5, 1.0]:
+                    
+        stats = []
+    
+        for ssp in ['medium_ssp126', 'medium_ssp245', 'medium_ssp585']:
+            
+            # select ssp data
+            ssp_dat = dat.sel(SSP=ssp)
+            ssp_dat['decade'] = range(2020,2151,10)
+            ssp_dat_yr = ssp_dat.interp(decade=range(2020,2151), method='linear').rename(decade='year')
+            
+            # calculate time of emergencye using previously defined function
+            vals = {'med': id_ex(ssp_dat_yr, 0.5, level),
+                    'q3': id_ex(ssp_dat_yr, 0.17, level), 
+                    'q1': id_ex(ssp_dat_yr, 0.83, level), 
+                    'whishi': id_ex(ssp_dat_yr, 0.05, level),
+                    'whislo': id_ex(ssp_dat_yr, 0.95, level),
+                    'mean': id_ex(ssp_dat_yr, 0.5, level),
+                    'label': f'SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}'} # f-string for pretty label
+            stats.append(vals)
+            
+        ax = fig.add_subplot(gs[spec]) 
+        bplot = ax.bxp(stats, widths=0.1, medianprops=dict(linestyle=':', linewidth=6),
+                       patch_artist=True, 
+                       meanprops=meanpointprops, meanline=False, showmeans=True,
+                       showfliers=False, vert=False, showcaps=False)
+        ax.set_xlim(2020,2150)
+       # ax.set_xticks(np.arange(2020,2160,10))
+       # ax.set_xticklabels(np.arange(2020,2160,10),rotation = 20)
+        ax.grid(which='major', axis='x')
+        
+        # add headers and legend only for first plots
+        if city == 'Churchill': ax.set_title(f'{level} m', fontsize=13, fontweight='bold')
+        if spec == 1:
+            dot = mlines.Line2D([], [], marker='o', color='w',
+                                markerfacecolor=colors[-1], markersize=10, label="50th percentile")
+            thkline = mlines.Line2D([], [], color=colors[-1], linewidth=6, label="17-83rd percentile")
+            line = mlines.Line2D([], [], color=colors[-1], label="5-95th percentile", linewidth=1)
+            legend1 = ax.legend(handles=[line, thkline, dot], loc=2, fontsize=12)
+            ax.add_artist(legend1)
+
+        spec = spec + 1
+            
+        # change colors to those specified above (from IPCC style guide)
+        for patch, patch2, color in zip(bplot['boxes'], bplot['means'], colors):
+            patch.set_color(color)
+            patch2.set_color(color)
+    
+        for patch, color in zip(bplot['whiskers'], colors2):
+            patch.set_color(color)
+      
+fig.suptitle('Projected time of exceedance of sea level change milestones (rise or fall) for '
+             'select Canadian cities', y=0.93, fontweight='bold', fontsize=16)
+
+fig.savefig(f'{prescript}time_of_emergence_0.5_1_all_cities_year.jpg', dpi=90, bbox_inches='tight', transparent=True)
 
 
     
