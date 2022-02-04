@@ -48,13 +48,13 @@ def prep(ds):
 
 # medium confidence
 confidence = 'medium'
-prescript = "/Users/VanVlietL/Documents/Sea Level/AR6_GeodeticVertical/"
+prescript = "/Geodynamics/sea-level/Data/"
 names = glob.glob(prescript + confidence + '/*/*')
 alldat = xr.open_mfdataset(names, preprocess=prep)
  
 # low confidence
 confidence = 'low'
-prescript = "/Users/VanVlietL/Documents/Sea Level/AR6_GeodeticVertical/"
+prescript = "/Geodynamics/sea-level/Data/"
 names = glob.glob(prescript + confidence + '/*/*')
 alldat2 = xr.open_mfdataset(names, preprocess=prep)
 alldat2 = alldat2.where(alldat2.decade.isin(alldat.decade),drop=True)
@@ -84,7 +84,7 @@ for city, dat in cit_dct.items():
 
 #%% Read summary data previously written
 
-prescript = "/Users/VanVlietL/Documents/Sea Level/AR6_GeodeticVertical/"
+prescript = "/Geodynamics/sea-level/Data/"
 
 cities = {'Churchill': (58.7684, 94.1650),
           'Halifax': (44.6488, 63.5752), 
@@ -120,12 +120,14 @@ colors = ['maroon','gold','midnightblue'][::-1]
 colors2 = ['midnightblue', 'midnightblue', 'gold', 'gold', 'maroon', 'maroon']    
 
 # IPCC colors
-colors =  [(0, 52, 102), 
-           (112, 160, 205),  
-           (153, 0, 2)]
-colors2 = [(0, 52, 102), (0, 52, 102), 
-           (112, 160, 205),  (112, 160, 205), 
-           (153, 0, 2), (153, 0, 2)]
+colors =  [(0, 52, 102),
+           (244, 122, 0), 
+           (153, 0, 2),
+           (163,73,164)]
+colors2 = [(0, 52, 102), (0, 52, 102),
+           (112, 160, 205),  (112, 160, 205),
+           (153, 0, 2), (153, 0, 2),
+           (163,73,164),(163,73,164)]
 colors = [rgb2hex(*cc) for cc in colors] # covert to hex codes
 colors2 = [rgb2hex(*cc) for cc in colors2]
 
@@ -153,7 +155,7 @@ for city, dat in cit_dct.items():
                     
         stats = []
     
-        for ssp in ['medium_ssp126', 'medium_ssp245', 'medium_ssp585']:
+        for ssp in ['medium_ssp585', 'medium_ssp245', 'medium_ssp126','low_ssp585']:
             
             # select ssp data
             ssp_dat = dat.sel(SSP=ssp)
@@ -201,19 +203,21 @@ for city, dat in cit_dct.items():
 fig.suptitle('Projected time of exceedance of sea level change milestones (rise or fall) \n for '
              'select Canadian cities', y=0.93, fontweight='bold', fontsize=16)
 
-fig.savefig(f'{prescript}time_of_emergence_0.5_1_all_cities.jpg', dpi=90, bbox_inches='tight', transparent=True)
+##fig.savefig(f'{prescript}time_of_emergence_0.5_1_all_cities.jpg', dpi=90, bbox_inches='tight', transparent=True)
 
 
     
 #%% Progression over time, by city
 
-colors =  [(0, 52, 102), 
-           (112, 160, 205),  
+colors =  [(0, 52, 102),
+           (0, 52, 102),
+           (244, 122, 0),
            (153, 0, 2)]
 colors.reverse()
 colors = [rgb2hex(*cc) for cc in colors] # covert to hex codes
-ssp_col_shad = [(67,147,195), 
-                (146,197,222), 
+ssp_col_shad = [(67,147,195),
+                (67,147,195),
+                (146,197,222),
                 (252,209,197)]
 ssp_col_shad.reverse()
 ssp_col_shad = [rgb2hex(*cc) for cc in ssp_col_shad]
@@ -222,7 +226,7 @@ def p5_standard(da, spec):
     ax = fig.add_subplot(r, c, spec)
     
     cspec = 0
-    for ssp in ['medium_ssp585', 'medium_ssp245', 'medium_ssp126', ]:#da.SSP.values:    
+    for ssp in ['medium_ssp585', 'medium_ssp245', 'medium_ssp126','low_ssp585']:#da.SSP.values:    
         # get data
         middle = da.sel(Cumulative_Probability=0.50, SSP=ssp).values
         low = da.sel(Cumulative_Probability=0.05, SSP=ssp).values
@@ -230,10 +234,32 @@ def p5_standard(da, spec):
         years = da.decade.values.astype('int')
   
         # plot data
-       #ax.fill_between(years, low, top, color='white')        
-        ax.fill_between(years, low, top, color=ssp_col_shad[cspec])    
-        ax.plot(years, middle, label=f'SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}', color=colors[cspec], linewidth=3)
-    
+       #ax.fill_between(years, low, top, color='white') 
+        if ssp.split('_')[0] == 'low': 
+            ls = 'dotted'
+        else: 
+            ls = 'solid'  
+
+
+        if ssp ==('medium_ssp585' ) :
+            ax.fill_between(years, low, top, color=ssp_col_shad[cspec])
+        elif ssp ==('medium_ssp245' ) :
+            pass
+        elif ssp ==('medium_ssp126' ) :
+           ax.fill_between(years, low, top, color=ssp_col_shad[cspec])
+        elif ssp ==('low_ssp585' ) :
+           pass
+
+        if ssp ==('medium_ssp585' ) :
+            ax.plot(years, middle, label=f'Very high emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}', color=colors[cspec], linewidth=3, linestyle=ls)
+        elif ssp ==('medium_ssp245' ) :
+            ax.plot(years, middle, label=f'Intermediate emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}', color=colors[cspec], linewidth=3, linestyle=ls)
+        elif ssp ==('medium_ssp126' ) :
+            ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}', color=colors[cspec], linewidth=3, linestyle=ls)
+        elif ssp ==('low_ssp585' ) :
+            middle = da.sel(Cumulative_Probability=0.83, SSP=ssp).values
+            ax.plot(years, middle, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}', color=colors[cspec], linewidth=3, linestyle=ls)
+        
         cspec = cspec + 1 
         
     # formatting
@@ -284,7 +310,7 @@ for city in cities:
     spec = p5_standard(cit_dct[city], spec)
         
 fig.suptitle('Projected sea level change under different SSP scenarios for select Canadian cities'
-             '\n AR6 with geodetic vertical, including medium confidence projections only', y=0.945, fontsize=15, fontweight='bold')
+             '\n AR6 with geodetic vertical', y=0.945, fontsize=15, fontweight='bold')
     
 fig.savefig(f'{prescript}AR6_cities_progression_medium_confidence_newcolors.jpg', dpi=90, bbox_inches='tight', transparent=True)
 
