@@ -27,6 +27,7 @@ import matplotlib as mpl
 import matplotlib.lines as mlines
 from colormap import rgb2hex
 from matplotlib import rc
+
 rc('font',**{'family':'sans-serif','sans-serif':['Helvetica']})
 
 def truncate_colormap(cmap, minval=0.0, maxval=1.0, n=100):
@@ -73,7 +74,7 @@ ssp_col_shad =  {'medium_ssp126': (67,147,195),
 
 def p5_standard(da, spec, ssps):
     ax = fig.add_subplot(r, c, spec)
-    
+   
     cspec = 0
     for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
         # get data
@@ -88,10 +89,17 @@ def p5_standard(da, spec, ssps):
             ##ax.plot(years, low, ls='dotted', color=co, alpha=1)
             ##ax.plot(years, top, ls='dotted', color=co, alpha=1)
         else: 
-            if ssp !="medium_ssp245":
+            if ssp =="medium_ssp585":
+                low_ssp126=low
                 ls = 'solid'
             # ax.fill_between(years, low, top, color='white')        
                 ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp])) 
+            elif ssp =="medium_ssp126":
+                 ##plotting transparency at the overlap
+                 ax.fill_between(years, low_ssp126,top , color=rgb2hex(*ssp_col_shad[ssp]),alpha=0.3) 
+                 ax.fill_between(years,  low,low_ssp126, color=rgb2hex(*ssp_col_shad[ssp])) 
+
+
     
     for ssp in ssps: # ['medium_ssp585', 'medium_ssp245', 'medium_ssp126']: #ssps
         if ssp.split('_')[0] == 'low': ls = 'dotted'    
@@ -120,10 +128,10 @@ def p5_standard(da, spec, ssps):
     if (spec == 1) or (spec == 3) or (spec == 5):
         ax.set_ylabel('Global Sea Level (m)', fontsize=16, labelpad=3)
     ax.set_xlabel('Year', fontsize=16, labelpad=3)       
-    ax.set_ylim(0, 3)
-    ax.set_xlim(2020, 2100)
-    ax.set_xticks(np.arange(2020,2110,10))
-    ax.set_xticklabels(np.arange(2020,2110,10),rotation = 20)
+    ax.set_ylim(0, 2)
+    ax.set_xlim(2020, 2150)
+    ax.set_xticks(np.arange(2020,2160,10))
+    ax.set_xticklabels(np.arange(2020,2160,10),rotation = 20)
     ax.grid(which='major', axis='y')
     ax.legend(loc=2)
 
@@ -177,8 +185,8 @@ plt.axis('Off')
 spec = 1 # set location of first plot
 r, c = 1, 1 # rows, columns
 
-spec = p5_standard(alldat.sel(years=slice(2020,2105)), spec, variations[-1])
-fig.savefig(f'{prescript}AR6_global_progression_3m.jpg', dpi=90, bbox_inches='tight', transparent=True)
+spec = p5_standard(alldat.sel(years=slice(2020,2165)), spec, variations[-1])
+fig.savefig(f'{prescript}AR6_global_progression_2150.jpg', dpi=90, bbox_inches='tight', transparent=True)
 
 #%%
 
@@ -222,9 +230,17 @@ def p5_standard(da, spec, ssps):
                 ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
                         color=co, linewidth=2, linestyle=ls)
         elif ssp.split('_')[0] == 'low':
-            middle = da.sel(quantiles=0.83, SSP=ssp).values
-            ax.plot(years, middle, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+            middle = da.sel(quantiles=0.50, SSP=ssp).values
+            if ssp[-3]=='5':
+                middle = da.sel(quantiles=0.83, SSP=ssp).values
+                ax.plot(years, middle, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
                     color=co, linewidth=2, linestyle=ls)
+            elif ssp[-3]=='2':
+                ax.plot(years, middle, label=f'SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                        color=co, linewidth=2, linestyle=ls)
+            elif ssp[-3]=='1':
+                ax.plot(years, middle, label=f'SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                        color=co, linewidth=2, linestyle=ls)
         ##middle = da.sel(quantiles=0.50, SSP=ssp).values
        ## ax.plot(years, middle, label=f'{ssp.split("_")[0]} SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
                ## color=co, linewidth=2, linestyle=ls)
@@ -263,7 +279,9 @@ variations = [
     ['medium_ssp585',
      'medium_ssp245',
      'medium_ssp126',
-     'low_ssp585'],
+     'low_ssp585',
+     'low_ssp245',
+     'low_ssp126'],
     ['low_ssp585',
      'low_ssp245',
      'low_ssp126']
@@ -273,6 +291,7 @@ variations = [
 # set up figure
 fig, ax = plt.subplots(figsize=(10,18))
 plt.axis('Off')
+
 spec = 1 # set location of first plot
 r, c = 3, 1 # rows, columns
 #fs1, fp1 = 14, 3
@@ -291,7 +310,13 @@ spec = 1 # set location of first plot
 r, c = 1, 1 # rows, columns
 #fs1, fp1 = 14, 3
 
+
 spec = p5_standard(alldat, spec, variations[-2])
+
+#Plotting vertical line and text box
+plt.axvline(x=2150,color='k',alpha=0.3)
+ax.text(0.47,0.6,'Projections are low-confidence \n beyond 2150')
+
 
 #fig.suptitle('Projected global sea level change under different SSP scenarios to 2300',
 #             y=0.91, fontsize=15, fontweight='bold')

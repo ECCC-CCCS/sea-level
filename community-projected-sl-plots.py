@@ -242,11 +242,15 @@ def p5_standard(da, spec):
 
 
         if ssp ==('medium_ssp585' ) :
+            low_ssp126=low
             ax.fill_between(years, low, top, color=ssp_col_shad[cspec])
         elif ssp ==('medium_ssp245' ) :
             pass
         elif ssp ==('medium_ssp126' ) :
-           ax.fill_between(years, low, top, color=ssp_col_shad[cspec])
+             ##plotting transparency at the overlap
+                ax.fill_between(years, low_ssp126,top ,color=ssp_col_shad[cspec],alpha=0.3) 
+                ax.fill_between(years,  low,low_ssp126,color=ssp_col_shad[cspec]) 
+           ##ax.fill_between(years, low, top, color=ssp_col_shad[cspec])
         elif ssp ==('low_ssp585' ) :
            pass
 
@@ -266,11 +270,19 @@ def p5_standard(da, spec):
     ax.set_title(city, fontsize=16, fontweight='bold', pad=8)
     if (spec == 1) or (spec == 3) or (spec == 5):
         ax.set_ylabel('Relative Sea Level (m)', fontsize=fs1, labelpad=fp1)
-    #ax.set_xlabel('Decade', fontsize=fs1, labelpad=fp1)       
+    #ax.set_xlabel('Decade', fontsize=fs1, labelpad=fp1)   
+    # 
+    if  city == 'Churchill':
+        vmin = -1.5 #np.nanmin(list(cit_dct.values()))
+        vmax = 2 #np.nanmax(list(cit_dct.values()))
+    else:
+        vmin = -0.5 #np.nanmin(list(cit_dct.values()))
+        vmax = 3 #np.nanmax(list(cit_dct.values()))
+
     ax.set_ylim(vmin, vmax)
-    ax.set_xlim(2020, 2150)
-    ax.set_xticks(np.arange(2020,2160,10))
-    ax.set_xticklabels(np.arange(2020,2160,10),rotation = 20)
+    ax.set_xlim(2020, 2100)
+    ax.set_xticks(np.arange(2020,2110,10))
+    ax.set_xticklabels(np.arange(2020,2110,10),rotation = 20)
     ax.grid(which='major', axis='y')
     ax.legend(loc=2)
 
@@ -303,16 +315,17 @@ fs1, fp1 = 14, 3
 #maxes = pd.DataFrame(index=locations, columns=seasons)
 
 # get max and min and standard uniform cmap to use for all versions
-vmin = -1.5 #np.nanmin(list(cit_dct.values()))
-vmax = 3 #np.nanmax(list(cit_dct.values()))
+
+    
+
 
 for city in cities:
     spec = p5_standard(cit_dct[city], spec)
         
-fig.suptitle('Projected sea level change under different SSP scenarios for select Canadian cities'
-             '\n AR6 with geodetic vertical', y=0.945, fontsize=15, fontweight='bold')
+##fig.suptitle('Projected sea level change under different SSP scenarios for select Canadian cities'
+             ##'\n AR6 with geodetic vertical', y=0.945, fontsize=15, fontweight='bold')
     
-fig.savefig(f'{prescript}AR6_cities_progression_medium_confidence_newcolors.jpg', dpi=90, bbox_inches='tight', transparent=True)
+fig.savefig(f'{prescript}AR6_cities_progression_2100.jpg', dpi=90, bbox_inches='tight', transparent=True)
 
 #%%
 
