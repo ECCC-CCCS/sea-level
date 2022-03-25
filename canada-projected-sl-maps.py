@@ -48,7 +48,7 @@ def prep(ds):
 
 # medium confidence
 confidence = 'medium'
-prescript = "/Users/VanVlietL/Documents/Sea Level/AR6_GeodeticVertical/"
+prescript = "/Geodynamics/sea-level/Data/"
 names = glob.glob(prescript + confidence + '/*/*')
 alldat = xr.open_mfdataset(names, preprocess=prep)
 
@@ -57,8 +57,8 @@ alldat = xr.open_mfdataset(names, preprocess=prep)
 
 alldat.rio.set_spatial_dims(x_dim="Lon", y_dim="Lat", inplace=True)
 alldat.rio.write_crs("epsg:4326", inplace=True)
-ocean_clip = gpd.read_file('/Users/VanVlietL/Documents/Sea Level/mask_projected/mask_projected.shp')#, crs="epsg:4326")
-can_clip = gpd.read_file('/Users/VanVlietL/Documents/Sea Level/CAN_US_GREEN/CAN_US_GREEN.shp', crs="epsg:4326")
+ocean_clip = gpd.read_file("D:\Geodynamics\sea-level\Data\Shapefiles\mask_projected\mask_projected.shp")#, crs="epsg:4326")
+can_clip = gpd.read_file("D:\Geodynamics\sea-level\Data\Shapefiles\CAN_US_GREEN\CAN_US_GREEN.shp", crs="epsg:4326")
 
 # need to reverse lon for clipping to work
 lon = alldat.Lon - 360

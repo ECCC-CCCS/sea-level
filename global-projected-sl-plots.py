@@ -28,6 +28,8 @@ import matplotlib.lines as mlines
 from colormap import rgb2hex
 from matplotlib import rc
 
+
+
 rc('font',**{'family':'sans-serif','sans-serif':['Helvetica']})
 
 def truncate_colormap(cmap, minval=0.0, maxval=1.0, n=100):
@@ -48,6 +50,7 @@ def prep(ds):
 # medium confidence
 prescript = "/Geodynamics/sea-level/Data/IPCC_AR6_slp_global/AR6_Projections/Global/"
 names = glob.glob(prescript + '/*/*/total_ssp*values.nc')
+
 alldat = xr.open_mfdataset(names, preprocess=prep).sea_level_change.squeeze() / 1000
 
 #%% Plot figures w confidence envelopes
@@ -72,6 +75,8 @@ ssp_col_shad =  {'medium_ssp126': (67,147,195),
                  'low_ssp585': (252,209,197),
                  }
 
+
+
 def p5_standard(da, spec, ssps):
     ax = fig.add_subplot(r, c, spec)
    
@@ -90,14 +95,19 @@ def p5_standard(da, spec, ssps):
             ##ax.plot(years, top, ls='dotted', color=co, alpha=1)
         else: 
             if ssp =="medium_ssp585":
-                low_ssp126=low
+                ##low_ssp126=low
                 ls = 'solid'
-            # ax.fill_between(years, low, top, color='white')        
-                ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp])) 
+            # ax.fill_between(years, low, top, color='white')  
+                ##ax.plot(years, low, color=co, alpha=1)
+                ##ax.plot(years, top, color=co, alpha=1)      
+                ax.fill_between(years, low, top, color=rgb2hex(*ssp_col_shad[ssp]),alpha=0.5) 
             elif ssp =="medium_ssp126":
-                 ##plotting transparency at the overlap
-                 ax.fill_between(years, low_ssp126,top , color=rgb2hex(*ssp_col_shad[ssp]),alpha=0.3) 
-                 ax.fill_between(years,  low,low_ssp126, color=rgb2hex(*ssp_col_shad[ssp])) 
+                
+                 ##ax.fill_between(years, low_ssp126,top , color=rgb2hex(*ssp_col_shad[ssp]),alpha=0.5) 
+                 ##ax.fill_between(years,  low,low_ssp126, color=rgb2hex(*ssp_col_shad[ssp]),alpha=0.5) 
+                ##ax.plot(years, low, color=co, alpha=1)
+                ##ax.plot(years, top, color=co, alpha=1)
+                ax.fill_between(years,  low,top, color=rgb2hex(*ssp_col_shad[ssp]),alpha=0.3)
 
 
     
@@ -107,20 +117,42 @@ def p5_standard(da, spec, ssps):
         co = rgb2hex(*spp_col[ssp])
         if ssp.split('_')[0] == 'medium':
             middle = da.sel(quantiles=0.50, SSP=ssp).values
+
+            # midd=middle[0]
+
+            # p1=[2005,0]
+            # p2=[2020,midd]
+            # xx=[p1[0],p2[0]]
+            # yy=[p1[1],p2[1]]
+
             if ssp[-3]=='5':
-                ax.plot(years, middle, label=f'Very high emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                
+                ax.plot(years, middle, label=f'Very high emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
                         color=co, linewidth=2, linestyle=ls)
+                ##ax.plot(xx,yy ,  color=co, linewidth=2)
             elif ssp[-3]=='2':
-                ax.plot(years, middle, label=f'Intermediate emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                ax.plot(years, middle, label=f'Intermediate emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
                         color=co, linewidth=2, linestyle=ls)
+                ##ax.plot(xx,yy ,  color=co, linewidth=2)
             elif ssp[-3]=='1':
-                ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
                         color=co, linewidth=2, linestyle=ls)
+                ##ax.plot(xx,yy ,  color=co, linewidth=2)
         elif ssp.split('_')[0] == 'low':
-            middle = da.sel(quantiles=0.83, SSP=ssp).values
-            ax.plot(years, middle, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
-                    color=co, linewidth=2, linestyle=ls)
-    
+            fifthpercentile=da.sel(quantiles=0.05, SSP=ssp).values
+            eightythree = da.sel(quantiles=0.83, SSP=ssp).values
+
+            # midd=middle[0]
+
+            # p1=[2005,0]
+            # p2=[2020,midd]
+            # xx=[p1[0],p2[0]]
+            # yy=[p1[1],p2[1]]
+            ax.plot(years, fifthpercentile, label=f'Low-confidence 5th percentile SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                   color='#007500', linewidth=1, linestyle=ls)
+            ax.plot(years, eightythree, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                    color='#B8B8B8', linewidth=1, linestyle=ls)
+            ##ax.plot(xx,yy ,  color=co, linewidth=2, linestyle=ls)
         cspec = cspec + 1 
         
     # formatting
@@ -139,10 +171,15 @@ def p5_standard(da, spec, ssps):
     ##line = mlines.Line2D([], [], color=co, label="Med. confid. 50th percentile", linewidth=1)
     ##rnge = mlines.Line2D([], [], color=rgb2hex(*ssp_col_shad[ssp]), linewidth=8, label="Med. confid. 5-95th percentile")
     ##line1 = mlines.Line2D([], [], color=co, label="Low confid. 50th percentile", linestyle='dashed', linewidth=1)
-   ## rnge1 = mlines.Line2D([], [], color=co, linewidth=1, label="low-probability, high-impact storyline", linestyle='dotted')
-  
-    ##first_legend = plt.legend(loc=2)
-    ##ax.add_artist(first_legend)
+    ##rnge1 = mlines.Line2D([], [], color=co, linewidth=1, label="low-probability, high-impact storyline", linestyle='dotted')
+
+
+    
+    ax.plot([], [], color=rgb2hex(*ssp_col_shad['medium_ssp585']),alpha=0.5, linewidth=8, label="5-95th percentile")
+    ##ax.plot([], [], color=rgb2hex(*ssp_col_shad['medium_ssp126']),alpha=0.3, linewidth=8, label="Med. confid. 5-95th percentile")
+    first_legend = plt.legend(loc=2)
+    ax.add_artist(first_legend)
+
 
     ##legend1 = ax.legend(handles=[line, rnge,line1, rnge1], loc=1, fontsize=12)
    ## ax.add_artist(legend1)
@@ -186,7 +223,7 @@ spec = 1 # set location of first plot
 r, c = 1, 1 # rows, columns
 
 spec = p5_standard(alldat.sel(years=slice(2020,2165)), spec, variations[-1])
-fig.savefig(f'{prescript}AR6_global_progression_2150.jpg', dpi=90, bbox_inches='tight', transparent=True)
+fig.savefig(f'{prescript}AR6_global_progression_2150_low-probability.jpg', dpi=90, bbox_inches='tight', transparent=True)
 
 #%%
 
@@ -221,26 +258,37 @@ def p5_standard(da, spec, ssps):
         if ssp.split('_')[0] == 'medium':
             middle = da.sel(quantiles=0.50, SSP=ssp).values
             if ssp[-3]=='5':
-                ax.plot(years, middle, label=f'Very high emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                ax.plot([], [],color='w', label=f'Medium confidence')
+                ax.plot(years, middle, label=f'Very high emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
                         color=co, linewidth=2, linestyle=ls)
             elif ssp[-3]=='2':
-                ax.plot(years, middle, label=f'Intermediate emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                ax.plot(years, middle, label=f'Intermediate emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
                         color=co, linewidth=2, linestyle=ls)
             elif ssp[-3]=='1':
-                ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
+                ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
                         color=co, linewidth=2, linestyle=ls)
         elif ssp.split('_')[0] == 'low':
             middle = da.sel(quantiles=0.50, SSP=ssp).values
+            eightythree = da.sel(quantiles=0.83, SSP=ssp).values
             if ssp[-3]=='5':
-                middle = da.sel(quantiles=0.83, SSP=ssp).values
-                ax.plot(years, middle, label=f'Low-probability, high-impact storyline SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
-                    color=co, linewidth=2, linestyle=ls)
+                ##middle = da.sel(quantiles=0.5, SSP=ssp).values
+                ##eightythree = da.sel(quantiles=0.83, SSP=ssp).values
+                ax.plot([], [],color='w', label=f'Low confidence')
+                ax.plot(years, middle, label=f'Very high emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
+                    color=co, linewidth=2.25, linestyle=ls)
+                ax.plot(years, eightythree, 
+                    color=co, linewidth=1, linestyle='dashed')
             elif ssp[-3]=='2':
-                ax.plot(years, middle, label=f'SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
-                        color=co, linewidth=2, linestyle=ls)
+                ax.plot(years, middle, label=f'Intermediate emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
+                        color=co, linewidth=2.25, linestyle=ls)
+                ax.plot(years, eightythree, 
+                    color=co, linewidth=1, linestyle='dashed')
             elif ssp[-3]=='1':
-                ax.plot(years, middle, label=f'SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
-                        color=co, linewidth=2, linestyle=ls)
+                ax.plot(years, middle, label=f'Low emissions SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]} median',
+                        color=co, linewidth=2.25, linestyle=ls)
+                ax.plot(years, eightythree, 
+                    color=co, linewidth=1, linestyle='dashed')
+               
         ##middle = da.sel(quantiles=0.50, SSP=ssp).values
        ## ax.plot(years, middle, label=f'{ssp.split("_")[0]} SSP{ssp[-3]}-{ssp[-2]}.{ssp[-1]}',
                ## color=co, linewidth=2, linestyle=ls)
@@ -264,9 +312,11 @@ def p5_standard(da, spec, ssps):
     ##rnge = mlines.Line2D([], [], color=rgb2hex(*ssp_col_shad[ssp]), linewidth=8, label="Low confid. 5-95th percentile")
     ##line1 = mlines.Line2D([], [], color=co, label="Low confid. 50th percentile", linestyle='dashed', linewidth=1)
    # rnge1 = mlines.Line2D([], [], color='maroon', linewidth=1, label="Low confid. 5-95th percentile", linestyle='dotted')
-  
-    ##first_legend = plt.legend(loc=2)
-    ##ax.add_artist(first_legend)
+    ax.plot([], [], color=rgb2hex(*spp_col['low_ssp585']), linewidth=1, linestyle='dashed',label=f'Low confidence 83rd percentile SSP5-8.5')
+    ax.plot([], [], color=rgb2hex(*spp_col['low_ssp245']), linewidth=1, linestyle='dashed',label=f'Low confidence 83rd percentile SSP2-4.5')
+    ax.plot([], [], color=rgb2hex(*spp_col['low_ssp126']), linewidth=1, linestyle='dashed',label=f'Low confidence 83rd percentile SSP1-2.6')
+    first_legend = plt.legend(loc=2)
+    ax.add_artist(first_legend)
 
     ##legend1 = ax.legend(handles=[line, line1, rnge], loc=1, fontsize=12)
     ##ax.add_artist(legend1)
@@ -315,13 +365,15 @@ spec = p5_standard(alldat, spec, variations[-2])
 
 #Plotting vertical line and text box
 plt.axvline(x=2150,color='k',alpha=0.3)
-ax.text(0.47,0.6,'Projections are low-confidence \n beyond 2150')
-
-
+##ax.text(0.7,0.7,'Projections are low-confidence \nbeyond 2150. \n\nThe projection extends above \n15 m for the storyline.')
+ax.text(0.5,0.8,'Projections are low-confidence \nbeyond 2150.')
+ax.annotate('Low-probability,\nhigh-impact storyline \nSSP5-8.5',xy=(0.75, 0.63),xytext=(0.8,0.45),arrowprops = dict(
+    arrowstyle = '->'))
+#ax.text(0.9,0.5,'lll')
 #fig.suptitle('Projected global sea level change under different SSP scenarios to 2300',
 #             y=0.91, fontsize=15, fontweight='bold')
     
-fig.savefig(f'{prescript}AR6_global_progression_2300.jpg', dpi=90, bbox_inches='tight', transparent=True)
+fig.savefig(f'{prescript}AR6_global_progression_2300_83percentile.jpg', dpi=90, bbox_inches='tight', transparent=True)
 
 
 #%%%
