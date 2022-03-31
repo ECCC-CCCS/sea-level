@@ -7,7 +7,7 @@ from mpl_toolkits.basemap import Basemap
 
 fig = plt.figure(figsize=(5, 5))
 
-m = Basemap(projection='lcc', lat_0=60, lon_0=-88,area_thresh=10000,
+m = Basemap(projection='lcc', lat_0=60, lon_0=-87,area_thresh=10000,
             width=7000000, height=4600000, resolution='i')
 
 
@@ -32,8 +32,8 @@ for city in cities.items():
         lat=coordi[0]
         lon=-1*coordi[1]
         x, y = m(lon, lat)
-        plt.plot(x, y, 'ok', markersize=6,color='red')
-        plt.text(x, y, f'{city[0]}', fontsize=8)
+        plt.plot(x, y, 'o', markersize=6,color='red')
+        plt.annotate(f'{city[0]}',xy=(x,y),xytext=(x-100000,y+150000),  fontsize=10)
 
 prescript = "/Geodynamics/sea-level/Data/"  
 fig.savefig(f'{prescript}cities_map.jpg', dpi=90, bbox_inches='tight', transparent=True)
